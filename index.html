@@ -2701,6 +2701,30 @@ function softPull() {
   lastPullAt = Date.now();
   pullQuiet();
 }
+
+/* —— 留言通知：平台页面开着时，家长一来新留言就弹系统通知 —— */
+let lastInboxNew = null;
+function inboxNewCount() {
+  return (db.inbox || []).filter(x => x && !x.read).length;
+}
+function latestUnreadInbox() {
+  const u = (db.inbox || []).filter(x => x && !x.read).sort((a, b) => num(b.at) - num(a.at));
+  return u[0] || null;
+}
+function maybeNotifyInbox() {
+  try {
+    if (!window.Notification || Notification.permission !== 'granted') return;
+    const n = inboxNewCount();
+    if (lastInboxNew == null) { lastInboxNew = n; return; }
+    if (n > lastInboxNew) {
+      const m = latestUnreadInbox();
+      const body = m ? `${m.name || '家长'}：${String(m.text || '').slice(0, 60)}` : `有 ${n} 条留言还没看`;
+      const note = new Notification(`家长新留言（共 ${n} 条没看）`, { body, tag: 'mu-inbox' });
+      note.onclick = function () { try { window.focus(); go('#/notices'); note.close(); } catch (e) { } };
+    }
+    lastInboxNew = n;
+  } catch (e) { /* 通知失败不影响主流程 */ }
+}
 function parentEntryFromQuery() {
   const q = location.search || '';
   const mp = q.match(/[?&]p=([^&]+)/);
@@ -2795,6 +2819,7 @@ function render() {
   else if (key === 'more') html = viewMore();
   else html = viewOverview();
   app.innerHTML = html;
+  maybeNotifyInbox();
 }
 
 /* ================= 签到 ================= */
@@ -3153,8 +3178,11 @@ function viewOverview() {
   }
   const smallTiles = tiles.filter(x => x.k !== 'today');
   const dotOf = { todo: pendingMakeup.length > 0, inbox: (unreadInbox + goalNeed.length + wishN) > 0, birthday: bdays.length > 0, holidays: upcoming.length > 0, checkin: ckAll.length > 0 };
+  const notifyTip = (window.Notification && Notification.permission === 'default')
+    ? `<div class="notice mt" style="margin:12px 0 0"><span>想让家长一来留言就自动弹通知？<button class="btn sm" data-act="notify-enable" style="margin-left:10px">开启留言通知</button></span></div>`
+    : '';
   return `
-  <div class="ov-hero">${teacherDailyStrip()}</div>
+  <div class="ov-hero">${teacherDailyStrip()}</div>${notifyTip}
   <div class="mt">${todayCard}</div>
   <div class="tiles tight">${smallTiles.map(x => `<button class="tile${dotOf[x.k] ? ' has-dot' : ''}" data-act="ov-open" data-k="${x.k}">
       <div class="tt">${x.t}</div>${x.v ? `<div class="tv">${x.v}</div>` : ''}<div class="ts">${esc(x.s)}</div></button>`).join('')}</div>`;
@@ -7961,6 +7989,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'ov-open': ui.ovKey = el.dataset.k; render(); window.scrollTo({ top: 0 }); break;
+    case 'notify-enable': try { if (window.Notification) Notification.requestPermission().then(function () { render(); }); } catch (e) { } break;
     case 'ov-back': ui.ovKey = ''; render(); window.scrollTo({ top: 0 }); break;
     case 'new-piece': openPieceDialog({ studentId: el.dataset.student }); break;
     case 'edit-piece': openPieceDialog({ id: el.dataset.id }); break;
