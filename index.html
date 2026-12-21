@@ -6510,6 +6510,33 @@ function saveParentGoal(btn) {
     renderParent();
   }, err => { btn.disabled = false; setMsg(rpcErrText(err), 'var(--css-red, #B3261E)'); });
 }
+/* —— 邮件提醒：家长留言 → EmailJS → 老师邮箱 yaomeigege@gmail.com —— */
+const EMAILJS_CFG = {
+  serviceId: 'service_cz0ll6b',
+  templateId: 'template_jtav7ip',
+  publicKey: 'u3sfwzzN3MkQNYjPu'
+};
+function mailNotifyNewMessage(s, text) {
+  try {
+    if (!EMAILJS_CFG.serviceId || !EMAILJS_CFG.templateId || !EMAILJS_CFG.publicKey) return;
+    const body = {
+      service_id: EMAILJS_CFG.serviceId,
+      template_id: EMAILJS_CFG.templateId,
+      user_id: EMAILJS_CFG.publicKey,
+      template_params: {
+        child: String((s && s.name) || ''),
+        guardian: String((s && s.guardian) || (s && s.name) || ''),
+        text: String(text || '').slice(0, 1200),
+        time: new Date().toLocaleString('zh-CN', { timeZone: 'Europe/Berlin' })
+      }
+    };
+    fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).catch(function () { /* 邮件失败不影响留言本身 */ });
+  } catch (e) { }
+}
 function sendParentMsg(btn) {
   const t = document.getElementById('pMsgText');
   const msg = document.getElementById('pMsgSend');
@@ -6523,6 +6550,7 @@ function sendParentMsg(btn) {
     if (t) t.value = '';
     setMsg(LANG === 'de' ? 'Gesendet – die Lehrkraft sieht es.' : '已发出，老师那边能看到', 'var(--green)');
     toast(LANG === 'de' ? 'Nachricht gesendet' : '留言已发给老师');
+    mailNotifyNewMessage(parentData && parentData.student, text);
   }, err => { btn.disabled = false; setMsg('没发出去：' + (rpcMissing(err) ? '云端还没开通这个功能，去「云同步」跑一次升级 SQL' : err), '#B3261E'); });
 }
 function saveParentProfile(btn) {
