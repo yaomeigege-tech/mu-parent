@@ -846,6 +846,10 @@ body.ovl-badge.parent-mode .view{padding-bottom:180px}
 .qr-how-row b{flex:none;font-size:9.5px;color:#A85434;border:1px solid #E7D2C3;border-radius:4px;padding:0 4px;font-weight:600;line-height:15px}
 .qr-how-row span{flex:1;display:block}
 .qr-how-note{font-size:9.5px;color:#8B8377;margin-top:2px;line-height:1.5}
+.qr-code{width:100%;margin-top:9px;padding:9px;border:1px dashed var(--accent);border-radius:9px;background:#FFF9F3;text-align:left}
+.qr-code-label{font-size:10.5px;color:#8A6A4A;line-height:1.5;margin-bottom:5px}
+.qr-code-val{font-family:Consolas,monospace;font-size:11px;color:#5A4632;word-break:break-all;line-height:1.5;margin-bottom:7px;user-select:all}
+.qr-code .btn{width:100%}
 .qr-link{font-size:8.5px;color:#c0ae98;word-break:break-all;margin-top:6px;line-height:1.4}
 @media (max-width:640px){.qr-grid{grid-template-columns:1fr}}
 @media print{
@@ -860,6 +864,8 @@ body.ovl-badge.parent-mode .view{padding-bottom:180px}
   .qr-how-row b{font-size:6.8pt;line-height:11px}
   .qr-how-note{font-size:6.8pt}
   .qr-link{display:none}
+  .qr-code .btn{display:none}
+  .qr-code{border-color:#999;background:#fff;margin-top:2mm;padding:1.5mm}
 }
 /* ---------- 登录页 ---------- */
 body.login-mode{background:#F5F1EA}
@@ -5543,6 +5549,10 @@ function viewQrPage() {
       <div class="qr-how-row"><b>Android</b><span>用相机或 Google Lens 扫码 → 在 Chrome 打开 → 右上「⋮」→「添加到主屏幕」<br>Mit Kamera/Lens scannen → in Chrome öffnen → Menü ⋮ → „Zum Startbildschirm hinzufügen"</span></div>
       <div class="qr-how-note">加完桌面上就有图标，以后点图标直接看，不用再扫码。<br>Danach liegt ein Icon auf dem Startbildschirm – künftig einfach antippen.</div>
     </div>
+    <div class="qr-code"><div class="qr-code-label">家庭码 · 发给家长在<b>小程序</b>里粘贴绑定</div>
+      <div class="qr-code-val">${esc(g.code || '')}</div>
+      <button class="btn sm primary" data-act="copy-code" data-code="${esc(g.code || '')}">复制家庭码</button>
+    </div>
     <div class="qr-link">${esc(g.link)}</div>
   </div>`).join('');
   return head + famCard + `<div class="card card-pad mt"><div class="qr-grid">${cards}</div></div>`;
@@ -5567,7 +5577,7 @@ async function buildQrGroups() {
       const hit = rows.find(r => r.student_id === st.id);
       tokens.push(hit ? hit.token : await createShare(st.id));
     }
-    out.push({ names: fam.map(x => x.name), link: shareLink(tokens.join(',')) });
+    out.push({ names: fam.map(x => x.name), link: shareLink(tokens.join(',')), code: tokens.join(',') });
   }
   qrGroups = out;
   render();
@@ -8090,6 +8100,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'ov-open': ui.ovKey = el.dataset.k; render(); window.scrollTo({ top: 0 }); break;
+    case 'copy-code': copyText(el.dataset.code || '', '家庭码已复制，发给家长在小程序里粘贴'); break;
     case 'notify-enable': askNotify(); break;
     case 'nf-help-close': closeNotifyHelp(); break;
     case 'ov-back': ui.ovKey = ''; render(); window.scrollTo({ top: 0 }); break;
