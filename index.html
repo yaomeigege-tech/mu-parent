@@ -5831,7 +5831,7 @@ function parentGoalHtml(s) {
   return `<div class="goal">
     <div class="goal-h">${tx('我的近期小目标', 'Mein nächstes Ziel')}<span class="goal-sub">${tx('孩子自己写，或家长代写', 'vom Kind oder von den Eltern')}</span></div>
     ${txt ? `<div class="goal-body">${esc(txt)}</div>
-      <div class="goal-meta">${esc(g.by === 'parent' ? tx('家长写的', 'von den Eltern') : tx('孩子自己写的', 'vom Kind'))}${g.target ? ' · ' + tx('想在 ', 'bis ') + fmtD(g.target) + tx(' 前做到', '') : ''}${g.at ? ' · ' + stampD(g.at) + tx(' 更新', '') : ''}</div>
+      <div class="goal-meta">${esc(g.by === 'parent' ? tx('家长写的', 'von den Eltern') : tx('孩子自己写的', 'vom Kind'))}${g.target ? ' · ' + tx('想在 ', 'Ziel bis ') + fmtD(g.target) + tx(' 前做到', ' erreichen') : ''}${g.at ? ' · ' + stampD(g.at) + tx(' 更新', ' aktualisiert') : ''}</div>
       ${g.reply ? `<div class="goal-reply"><b>${tx('老师的回应', 'Antwort der Lehrkraft')}</b>${esc(g.reply)}</div>` : ''}`
       : `<div class="goal-body muted">${tx('还没有写。可以大到「这个月把《小步舞曲》弹到不用看谱」，也可以小到「每天练十分钟音阶」。', 'Noch kein Ziel – z. B. „diesen Monat das Menuett auswendig" oder „täglich zehn Minuten Tonleitern".')}</div>`}
     <details class="goal-edit"${txt ? '' : ' open'}>
