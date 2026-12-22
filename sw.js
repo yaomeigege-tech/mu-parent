@@ -1,5 +1,5 @@
 /* 家长入口：只缓存静态外壳，数据一律走网络，保证老师改完家长刷新即最新 */
-const CACHE = 'mu-parent-shell-v2';
+const CACHE = 'mu-parent-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: 'no-store' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put('./index.html', copy));
         return res;
