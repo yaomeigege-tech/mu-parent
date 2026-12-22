@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#63B9EA">
+<title>沐老师钢琴 · 家长打开方式</title>
+<style>
+:root{
+  /* 清爽天蓝：浅底 + 白卡片 + 大圆角，不用任何背景图片 */
+  --sky:#63B9EA; --sky2:#3E9FD8; --ink:#1B6EA8; --ink-soft:#2478B5;
+  --bg:#F4FAFE; --line:#DFEDF7; --muted:#7C8E9C;
+  --accent:#F4A340; --amber:#C0871F; --amber-bg:#FFF7E9; --paper:#FFFFFF;
+  --tint:#F2F9FE;
+  --r:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:#2B3A45;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+}
+/* 只有一层极淡的天蓝光晕做清爽底色，纯 CSS、不加载图片 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 420px at 50% -120px,#DDF1FD 0%,rgba(221,241,253,0) 100%);
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+img{max-width:100%;height:auto}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+
+/* 顶部品牌：柔和天蓝 + 两个圆润光斑 */
+.hero{position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--sky) 0%,var(--sky2) 100%);color:#17232C;
+  border-radius:var(--r);padding:22px 20px 20px;display:flex;align-items:center;gap:14px;
+  box-shadow:0 8px 22px rgba(62,159,216,.22)}
+.hero::after{content:"";position:absolute;right:-18px;top:-30px;width:110px;height:110px;
+  border-radius:50%;background:rgba(255,255,255,.10)}
+.hero::before{content:"";position:absolute;right:30px;bottom:-18px;width:46px;height:46px;
+  border-radius:50%;background:rgba(255,255,255,.10)}
+.hero>*{position:relative;z-index:1}
+.hero .mark{flex:0 0 44px;height:44px;border-radius:16px;background:rgba(255,255,255,.58);
+  display:grid;place-items:center}
+.hero h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.3px}
+.hero .sub{margin-top:2px;font-size:12px;color:#34495A;letter-spacing:.4px}
+
+/* 语言切换 */
+.lang{display:flex;gap:6px;margin:14px 0 0}
+.lang button{flex:1;min-height:40px;border:1px solid var(--line);background:var(--paper);
+  border-radius:12px;font-size:13px;color:var(--muted)}
+.lang button.on{background:var(--sky2);border-color:var(--sky2);color:#17232C;font-weight:600}
+.de{display:none;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+body.lang-de .de{display:block}
+
+/* 状态条 */
+.status{margin-top:14px;padding:13px 15px;border-radius:14px;background:var(--amber-bg);
+  border:1px solid #F6E6C8;font-size:13px;line-height:1.7;color:#8A6A32}
+.status b{color:var(--amber)}
+.status.ready{background:#E9F6FD;border-color:#CFE8F7;color:#1B6EA8}
+.status.ready b{color:#1B6EA8}
+
+/* 主行动 */
+.cta{margin-top:14px;display:block;width:100%;min-height:56px;border-radius:16px;
+  background:linear-gradient(135deg,#F8B45C 0%,var(--accent) 100%);color:#fff;
+  font-size:17px;font-weight:700;letter-spacing:.5px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 6px 18px rgba(244,163,64,.28)}
+.cta:active{transform:translateY(1px)}
+.cta-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.cta-hint b{color:var(--ink)}
+
+/* 卡片 */
+.card{margin-top:16px;background:var(--paper);border:1px solid var(--line);
+  border-radius:var(--r);padding:18px;box-shadow:0 4px 16px rgba(40,110,160,.05)}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);
+  padding-bottom:9px;border-bottom:1px solid var(--line)}
+.card h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:var(--sky);margin-right:8px;vertical-align:middle}
+
+/* 二维码区 */
+.qr-box{display:flex;gap:14px;align-items:center}
+.qr-img{flex:0 0 116px;width:116px;height:116px;border:1px solid var(--line);
+  border-radius:14px;background:#fff;object-fit:contain}
+.qr-ph{flex:0 0 116px;width:116px;height:116px;border:1.5px dashed #C9E3F5;border-radius:14px;
+  background:var(--tint);display:grid;place-items:center;text-align:center;padding:10px;
+  font-size:11.5px;line-height:1.6;color:var(--muted)}
+.qr-txt{flex:1;min-width:0;font-size:13.5px;line-height:1.75}
+.qr-txt b{color:var(--ink)}
+
+/* 步骤 */
+.step{display:flex;gap:12px;margin:14px 0}
+.step .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--sky2);color:#17232C;
+  font-size:14px;font-weight:700;display:grid;place-items:center}
+.step .t{flex:1;min-width:0;font-size:14px;line-height:1.7}
+.step .t b{color:var(--ink)}
+
+/* 双列小卡 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mini{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:12px}
+.mini .lb{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--sky2);
+  color:#17232C;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.mini .tx{font-size:13px;line-height:1.7;margin-top:8px}
+
+/* 功能格 */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.feat div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  background:var(--tint);font-size:13px;line-height:1.5}
+.feat b{display:block;color:var(--ink);font-weight:600}
+.feat span{font-size:11.5px;color:var(--muted)}
+
+/* 折叠 */
+details{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
+details summary{padding:12px 14px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";float:right;color:var(--muted);font-weight:400}
+details[open] summary::after{content:"−"}
+details .body{padding:0 14px 14px;font-size:13px;line-height:1.8;color:#4A5A66}
+details .body p+p{margin-top:8px}
+
+/* 底部 */
+.foot{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);
+  font-size:12px;color:var(--muted);line-height:1.8}
+.foot b{color:#3A5868}
+.foot a{color:var(--ink);word-break:break-all;text-decoration:underline;text-underline-offset:2px}
+.copy{margin-top:10px;width:100%;min-height:42px;border:1px solid var(--line);
+  border-radius:12px;background:var(--paper);font-size:13px;color:var(--ink)}
+.copy:active{background:var(--tint)}
+
+@media (max-width:360px){
+  .two,.feat{grid-template-columns:1fr}
+  .qr-box{flex-direction:column;align-items:flex-start}
+  .qr-img,.qr-ph{flex:none;width:100%;height:auto;aspect-ratio:1/1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="mark" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#17232C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>
+      </svg>
+    </div>
+    <div>
+      <h1>沐老师钢琴 · 家长端</h1>
+      <div class="sub">Klavierzimmer Frau Mu — für Eltern</div>
+    </div>
+  </div>
+
+  <div class="lang">
+    <button id="btnZh" class="on" type="button">中文</button>
+    <button id="btnDe" type="button">Deutsch</button>
+  </div>
+
+  <!-- 审核状态：小程序审核通过后，把地址加 ?mp=1 即自动切换为小程序版提示 -->
+  <div class="status" id="statusBox">
+    <b>小程序正在审核中</b>：请先点下面的按钮用网页版，链接长期不变，不用等审核、不用换码。
+    <div class="de">Das Mini-Programm ist noch in der Prüfung. Bitte nutzen Sie vorher die Webseite – der Link bleibt dauerhaft gültig.</div>
+  </div>
+
+  <a class="cta" id="mainCta" href="https://yaomeigege-tech.github.io/mu-parent/">打开我的课表 <span aria-hidden="true">→</span></a>
+  <div class="cta-hint" id="ctaHint">一家一张专属入口，只看得到自己孩子 · Ein Zugang pro Familie
+    <div class="de">Nur die eigenen Daten sind sichtbar.</div>
+  </div>
+
+  <div class="card">
+    <h2>也可以扫自家的二维码 / QR-Code</h2>
+    <div class="qr-box">
+      <img class="qr-img" id="qrImg" src="qr-family.png" alt="家庭专属二维码" style="display:none">
+      <div class="qr-ph" id="qrPh">老师发给您的<br>那张专属二维码</div>
+      <div class="qr-txt">
+        <b>一家一张，别转发给别人。</b><br>
+        扫出来就是您自家的课表、作业和通知；链接长期固定，以后不用换新码。
+        <div class="de">Eine Karte pro Familie – bitte nicht weiterleiten. Der Link bleibt dauerhaft gültig.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>三步，以后一点就开 / In 3 Schritten</h2>
+    <div class="step"><span class="n">1</span><div class="t">点上面的按钮，或扫老师发来的<b>专属二维码</b>。
+      <div class="de">Auf den Button tippen oder den eigenen QR-Code scannen.</div></div></div>
+    <div class="step"><span class="n">2</span><div class="t">第一次打开后，<b>加到手机桌面</b>（下面两步选自己手机的系统）。
+      <div class="de">Einmalig zum Home-Bildschirm hinzufügen.</div></div></div>
+    <div class="step"><span class="n">3</span><div class="t">以后点桌面图标就开，<b>跟 App 一样</b>，不用再找聊天记录。
+      <div class="de">Danach genügt ein Tipp auf das Symbol.</div></div></div>
+    <div class="two">
+      <div class="mini"><span class="lb">iPhone</span><div class="tx">用 <b>Safari</b> 打开 → 底部「分享」→「添加到主屏幕」
+        <div class="de">Safari → Teilen → „Zum Home-Bildschirm"</div></div></div>
+      <div class="mini"><span class="lb">安卓</span><div class="tx">用 <b>Chrome</b> 打开 → 右上「⋮」→「添加到主屏幕」
+        <div class="de">Chrome → ⋮ → „Zum Home-Bildschirm"</div></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>里面能看什么 / Inhalt</h2>
+    <div class="feat">
+      <div><b>首页 Start</b><span>下次上课、近期课程</span></div>
+      <div><b>课表 Kalender</b><span>课程、假期</span></div>
+      <div><b>练琴 Üben</b><span>作业、练习打卡</span></div>
+      <div><b>通知 Mitteilungen</b><span>老师公告、留言</span></div>
+      <div><b>每日 Täglich</b><span>名言、音乐家、乐理</span></div>
+      <div><b>资料 Daten</b><span>孩子资料、语言切换</span></div>
+    </div>
+    <p style="font-size:13px;line-height:1.8;color:#57503F;margin:12px 0 0">
+      <b>课表、作业、签到都是「活」的</b>：老师一更新，您刷新一下就是最新，<b>不用重发链接、不用重装</b>。
+      <div class="de">Stundenplan und Hausaufgaben sind immer aktuell – einfach aktualisieren.</div>
+    </p>
+  </div>
+
+  <details>
+    <summary>常见问题 / Häufige Fragen</summary>
+    <div class="body">
+      <p><b>链接会变吗？</b>不会。固定网址 + 您自家的专属码长期有效，收藏或加到桌面后就一直能用。</p>
+      <p><b>小程序什么时候能用？</b>正在微信审核，通过前请先用网页版；通过后老师会通知，网页版依然照常用。</p>
+      <p><b>看到别人的孩子怎么办？</b>不会出现。一家一张码，课表、通知、资料只显示自家孩子的，看不到其他学生；请把专属链接当作自家的钥匙，不要转发。万一不对，请联系老师重发您的专属码。</p>
+      <p><b>切换中文 / Deutsch？</b>用最上面的「中文 / Deutsch」按钮，或在页面顶部孩子名字上方切换，选择会被记住。</p>
+      <div class="de">Fragen? Bitte direkt an Frau Mu wenden.</div>
+    </div>
+  </details>
+
+  <div class="foot">
+    固定网址：<a href="https://yaomeigege-tech.github.io/mu-parent/" id="footLink">https://yaomeigege-tech.github.io/mu-parent/</a><br>
+    注意：家长入口是<b>带自家专属码的链接或二维码</b>，只输上面这个网址会进到老师管理端登录页。<br>
+    数据保存在安全的云端，只有自家能看到。
+    <div class="de">Der Eltern-Zugang ist der persönliche Link bzw. QR-Code, nicht die nackte Adresse.</div>
+    <button class="copy" id="copyBtn" type="button">复制我的专属链接</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var BASE = 'https://yaomeigege-tech.github.io/mu-parent/';
+  var qs = new URLSearchParams(location.search);
+  var p = qs.get('p') || '';
+  var k = qs.get('k') || '';
+  var mp = qs.get('mp') === '1';
+
+  /* 审核通过后，把 ?mp=1 加在说明页地址后面，状态条自动换成小程序版 */
+  if (mp) {
+    var box = document.getElementById('statusBox');
+    box.className = 'status ready';
+    box.innerHTML = '<b>小程序已上线</b>：在微信里搜「沐老师钢琴家长端」，或扫老师发的小程序码；用<b>家庭码</b>绑定一次即可。网页版仍然照常用。' +
+      '<div class="de">Das Mini-Programm ist verfügbar. Der Familien-Code wird einmalig eingegeben.</div>';
+  }
+
+  /* 有专属码时，主按钮直接进自家页面；没有时退回固定网址并给出提示 */
+  var entry = BASE;
+  if (p) {
+    entry = BASE + '?p=' + encodeURIComponent(p) + (k ? '&k=' + encodeURIComponent(k) : '');
+  } else {
+    document.getElementById('ctaHint').innerHTML =
+      '若点进去是老师登录页，请改用老师发给您的<b>专属二维码或链接</b><div class="de">Bitte den persönlichen Link der Lehrkraft verwenden.</div>';
+  }
+  document.getElementById('mainCta').href = entry;
+  document.getElementById('footLink').href = entry;
+
+  /* 二维码：同目录放 qr-family.png 即自动显示，否则显示占位说明 */
+  var img = document.getElementById('qrImg');
+  img.onload = function () { img.style.display = 'block'; document.getElementById('qrPh').style.display = 'none'; };
+  img.onerror = function () { img.style.display = 'none'; };
+  img.src = 'qr-family.png';
+
+  /* 语言切换 */
+  var bz = document.getElementById('btnZh'), bd = document.getElementById('btnDe');
+  function setLang(de) {
+    document.body.classList.toggle('lang-de', de);
+    bz.classList.toggle('on', !de); bd.classList.toggle('on', de);
+    try { localStorage.setItem('mu_parent_lang', de ? 'de' : 'zh'); } catch (e) {}
+  }
+  bz.onclick = function () { setLang(false); };
+  bd.onclick = function () { setLang(true); };
+  try { if (localStorage.getItem('mu_parent_lang') === 'de') setLang(true); } catch (e) {}
+
+  /* 复制专属链接 */
+  document.getElementById('copyBtn').onclick = function () {
+    var btn = this;
+    function done(ok) { btn.textContent = ok ? '已复制 ✓' : '复制失败，请长按地址栏复制'; setTimeout(function(){ btn.textContent = '复制我的专属链接'; }, 2200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(entry).then(function(){ done(true); }, function(){ done(false); });
+    } else { done(false); }
+  };
+})();
+</script>
+</body>
+</html>
