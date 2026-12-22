@@ -5531,6 +5531,7 @@ function viewSync() {
 
 /* ================= 家长二维码 ================= */
 let qrGroups = null;
+let teacherCode = null; /* 老师本人的查看码：与家长家庭码分开 */
 function qrImg(link, size) {
   return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&margin=10&ecc=M&data=' + encodeURIComponent(link);
 }
@@ -5538,7 +5539,7 @@ function viewQrPage() {
   const logged = !!(cloud.session && cloud.session.access_token);
   const head = `<div class="card card-pad no-print">
     <div class="sec"><h2>家长二维码</h2><span class="hint">一个家庭一张卡</span></div>
-    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.9">点下面按钮，每个家庭生成一张二维码卡（同一家的两个孩子共用一张）。卡上已经印好中德双语的「怎么加到手机桌面」，iPhone 和安卓分开写了，家长照着做就行。用浏览器打印出来，按虚线裁开一家一张。</p>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.9">点下面按钮，每个家庭生成一张二维码卡（同一家的 2 个、3 个孩子共用一张，进去点名字切换）。卡上已经印好中德双语的「怎么加到手机桌面」，iPhone 和安卓分开写了，家长照着做就行。用浏览器打印出来，按虚线裁开一家一张。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn primary" data-act="qr-build">${qrGroups ? '重新生成' : '生成全部二维码'}</button>
       <button class="btn" data-act="qr-print">打印这一叠</button>
@@ -5555,23 +5556,33 @@ function viewQrPage() {
     seenG.add(key);
     if (fam.length > 1) famList.push(fam);
   });
-  const opts = stus.map(st => `<option value="${st.id}">${esc(st.name)}${st.nameDe ? ' · ' + esc(st.nameDe) : ''}</option>`).join('');
   const famCard = `<div class="card card-pad mt no-print">
-    <div class="sec"><h2>一家人一张码<span class="hint">合在一起的孩子，扫码后在页面顶部切换</span></h2></div>
+    <div class="sec"><h2>一家人一张码<span class="hint">勾几个孩子都行：2 个、3 个… 扫码后在页面顶部切换</span></h2></div>
     ${famList.length ? famList.map(fam => `<div class="inbox-item">
         <div class="inbox-t">${fam.map(x => esc(x.name)).join(' & ')}</div>
         <div class="inbox-f"><span style="flex:1;font-size:12px;color:var(--muted)">共一张码 · ${fam.length} 个孩子</span>
           <button class="btn sm ghost" data-act="fam-split" data-ids="${fam.map(x => x.id).join(',')}">拆开</button></div>
-      </div>`).join('') : `<div class="empty">现在每个孩子各一张码。把同一家的两个孩子合在一起，以后只发一张码。</div>`}
+      </div>`).join('') : `<div class="empty">现在每个孩子各一张码。把同一家的孩子勾在一起，以后只发一张码。</div>`}
+    <div style="font-size:12px;color:var(--muted);margin:12px 0 6px">${tx('勾选同一家的孩子（可多选，2～4 个都行）：', 'Kinder derselben Familie anklicken (Mehrfachauswahl, 2–4 möglich):')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${stus.map(st => `<label style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;cursor:pointer;background:#fff"><input type="checkbox" data-fam-id="${esc(st.id)}" style="margin:0">${esc(st.name)}</label>`).join('')}
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
-      <select id="famA" class="in" style="max-width:180px">${opts}</select>
-      <span style="color:var(--muted)">+</span>
-      <select id="famB" class="in" style="max-width:180px">${opts}</select>
-      <button class="btn sm primary" data-act="fam-join">合成一家</button>
-      <span style="font-size:11.5px;color:var(--muted)">改完记得点上面「重新生成」</span>
+      <button class="btn sm primary" data-act="fam-join">合成一家 / 更新这一家</button>
+      <span style="font-size:11.5px;color:var(--muted)">勾 2 个以上；选中已在同一家的孩子可把第三个加进来。改完点上面「重新生成」</span>
     </div>
   </div>`;
-  if (!qrGroups) return head + famCard + `<div class="card card-pad mt no-print"><div class="empty">还没生成。点上面的按钮，我会给每位学生准备好链接和二维码。</div></div>`;
+  const tCard = `<div class="card card-pad mt no-print">
+    <div class="sec"><h2>老师自己的查看码<span class="hint">与家长家庭码分开，小程序里可切换所有孩子</span></h2></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.9">给老师本人用的：点「生成老师查看码」，把码粘贴到小程序的「去绑定」里，首页上方就会出现<b>所有孩子</b>的名字，点谁看谁（家长视角、只读）。家长的家庭码只能看到自家孩子，两者互不干扰，也不影响当前审核中的版本。<b style="color:var(--red)">这个码能看到全体学生，别发给家长。</b></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm primary" data-act="qr-teacher">${teacherCode ? '重新生成老师码' : '生成老师查看码'}</button>
+      ${teacherCode ? `<button class="btn sm" data-act="copy-teacher" data-code="${esc(teacherCode.code)}">复制老师码</button>` : ''}
+    </div>
+    ${teacherCode ? `<div style="font-family:monospace;font-size:11.5px;word-break:break-all;background:#F2F9FE;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-top:10px">${esc(teacherCode.code)}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px">网页版等价入口：<a href="${esc(teacherCode.link)}">${esc(teacherCode.link)}</a></div>` : ''}
+  </div>`;
+  if (!qrGroups) return head + tCard + famCard + `<div class="card card-pad mt no-print"><div class="empty">还没生成。点上面的按钮，我会给每位学生准备好链接和二维码。</div></div>`;
   const cards = qrGroups.map(g => `<div class="qr-card">
     <div class="qr-top"><b>${esc(g.names.join(' & '))}</b><span>${esc(db.settings.studioName || '')}</span></div>
     <img class="qr-img" src="${qrImg(g.link, 320)}" alt="QR">
@@ -5587,7 +5598,22 @@ function viewQrPage() {
     </div>
     <div class="qr-link">${esc(g.link)}</div>
   </div>`).join('');
-  return head + famCard + `<div class="card card-pad mt"><div class="qr-grid">${cards}</div></div>`;
+  return head + tCard + famCard + `<div class="card card-pad mt"><div class="qr-grid">${cards}</div></div>`;
+}
+async function buildTeacherCode() {
+  if (!cloudReady() || !(cloud.session && cloud.session.access_token)) { toast('先在云同步登录'); return; }
+  toast('正在准备老师码…');
+  let rows = []; try { rows = (await listShares()) || []; } catch (e) { rows = []; }
+  const stus = db.students.filter(s => s.active !== false);
+  const tokens = [];
+  for (const st of stus) {
+    const hit = rows.find(r => r.student_id === st.id);
+    tokens.push(hit ? hit.token : await createShare(st.id));
+  }
+  if (!tokens.length) { toast('还没有学生'); return; }
+  teacherCode = { code: tokens.join(','), link: shareLink(tokens.join(',')) };
+  render();
+  toast('老师码已生成：小程序里可切换 ' + tokens.length + ' 个孩子');
 }
 async function buildQrGroups() {
   if (!cloudReady() || !(cloud.session && cloud.session.access_token)) { toast('先在云同步登录'); return; }
@@ -6259,6 +6285,15 @@ function parentViewHTML(data) {
       ${s.recurring ? `<div class="sumrow"><span>${tx('固定上课时间', 'Fester Termin')}</span><b>${esc(s.recurring)}</b></div>` : ''}
       <div class="pnote" style="margin-top:8px">${tx('这两项由老师维护，家长页不显示修改入口。', 'Diese beiden Angaben führt die Lehrkraft; hier gibt es keine Bearbeitung.')}</div>
     </div>
+    <div class="sumcard" style="margin-top:14px;border-color:#BFE0F5;background:#F4FAFE">
+      <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px">${tx('小程序 ⇄ 网页版 互通', 'Mini-Programm ⇄ Webseite')}</div>
+      <div class="pnote" style="margin-bottom:10px">${tx('这个家庭码在小程序和网页版是同一个：复制后在小程序「去绑定」里粘贴，一次绑定就能看到家里所有孩子，点名字切换；网页版链接可以发给家人或加到手机桌面。', 'Dieser Familiencode gilt für Mini-Programm und Webseite gleichermaßen: In „Verknüpfen" einfügen, dann sind alle Kinder der Familie sichtbar und lassen sich per Namens-Tippen wechseln; der Web-Link kann an Angehörige geschickt oder zum Startbildschirm hinzugefügt werden.')}</div>
+      <div style="font-family:monospace;font-size:12px;word-break:break-all;background:#fff;border:1px dashed var(--line);border-radius:8px;padding:8px;margin-bottom:10px">${esc((parentTokens || []).join(','))}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm primary" data-pcopy="code">${tx('复制家庭码（去小程序绑定）', 'Familiencode kopieren')}</button>
+        <button class="btn sm" data-pcopy="link">${tx('复制网页版链接', 'Web-Link kopieren')}</button>
+      </div>
+    </div>
     <div style="margin-top:20px;padding-top:12px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--muted);line-height:1.8">
       ${tx(`本页由 钢琴教室 提供，只包含 ${esc(s.name || '该学生')} 本人的上课信息。数据以老师记录为准，如有疑问请直接联系老师。`,
         `Diese Seite wird von Klavierzimmer bereitgestellt und enthält ausschließlich Angaben zu ${esc(s.name || 'diesem Schüler')}. Maßgeblich sind die Aufzeichnungen der Lehrkraft; bei Fragen wenden Sie sich bitte direkt an sie.`)}
@@ -6415,6 +6450,13 @@ document.addEventListener('click', e => {
   }
   const pex = e.target.closest('[data-pexport]');
   if (pex) { exportParentPhoto(); return; }
+  const pcopy = e.target.closest('[data-pcopy]');
+  if (pcopy) {
+    const tks = (parentTokens || []).join(',');
+    if (pcopy.dataset.pcopy === 'link') copyText(shareLink(tks), tx('网页版链接已复制，可发给家人或加到桌面', 'Web-Link kopiert'));
+    else copyText(tks, tx('家庭码已复制，去小程序粘贴绑定', 'Familiencode kopiert'));
+    return;
+  }
   const save = e.target.closest('[data-psave]');
   if (save) saveParentProfile(save);
   const gsave = e.target.closest('[data-pgoal]');
@@ -8066,13 +8108,16 @@ document.addEventListener('click', e => {
     case 'share-parent': openShareDialog(el.dataset.id); break;
   case 'go-qr': go('#/qr'); break;
   case 'qr-build': buildQrGroups(); break;
+  case 'qr-teacher': buildTeacherCode(); break;
+  case 'copy-teacher': copyText(el.dataset.code || '', '老师查看码已复制，去小程序「去绑定」粘贴'); break;
   case 'fam-join': {
-    const a = (document.getElementById('famA') || {}).value, b = (document.getElementById('famB') || {}).value;
-    if (!a || !b || a === b) { toast('选两个孩子'); break; }
-    db.familyGroups = famGroups().map(g => g.filter(id => id !== a && id !== b)).filter(g => g.length > 1);
-    db.familyGroups.push([a, b]);
+    const picked = Array.from(document.querySelectorAll('[data-fam-id]:checked')).map(x => x.dataset.famId).filter(Boolean);
+    if (picked.length < 2) { toast('至少勾选 2 个孩子'); break; }
+    /* 先把这些孩子从原有组里全部摘出来，再组成一个新组：三个、四个孩子也只占一张码 */
+    db.familyGroups = famGroups().filter(g => !g.some(id => picked.indexOf(id) >= 0));
+    db.familyGroups.push(picked);
     qrGroups = null; saveDB(); saveCloud(); render();
-    toast('已合成一家：' + stu(a).name + ' & ' + stu(b).name);
+    toast('已合成一家：' + picked.map(id => (stu(id) || {}).name || id).join(' & '));
     break;
   }
   case 'fam-split': {

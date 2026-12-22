@@ -161,6 +161,20 @@ details .body p+p{margin-top:8px}
     <div class="de">Das Mini-Programm ist noch in der Prüfung. Bitte nutzen Sie vorher die Webseite – der Link bleibt dauerhaft gültig.</div>
   </div>
 
+  <div class="card" id="codeCard" style="display:none">
+    <h2>用邀请码进入 / Mit dem Einladungscode</h2>
+    <p style="font-size:13px;line-height:1.8;color:#34495A;margin:0 0 10px">
+      把老师发来的<b>家庭码</b>或整条链接粘贴进来，就能打开自己孩子的课表。
+      <div class="de">Familiencode oder ganzen Link der Lehrkraft einfügen.</div>
+    </p>
+    <input id="codeInput" type="text" placeholder="粘贴家庭码或整条链接" style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #CFE4F3;border-radius:12px;font-size:15px;color:#17232C;background:#fff">
+    <button id="codeGo" type="button" style="margin-top:10px;width:100%;min-height:46px;border:0;border-radius:12px;background:#F4A340;color:#17232C;font-weight:700;font-size:15px">进入我的孩子 →</button>
+    <p style="font-size:12.5px;line-height:1.8;color:#34495A;margin:10px 0 0">
+      <b>家里有 2 个、3 个孩子？</b>不用多个码：老师会把兄弟姐妹放在同一张码里，打开后点顶部名字切换。这个码在<b>小程序和网页版是同一个</b>，在小程序「去绑定」里粘贴一次，两边看到的是同一批孩子。
+      <div class="de">Mehrere Kinder? Ein Code genügt – oben per Namen wechseln. Der gleiche Code gilt für Mini-Programm und Webseite.</div>
+    </p>
+  </div>
+
   <a class="cta" id="mainCta" href="https://yaomeigege-tech.github.io/mu-parent/">打开我的课表 <span aria-hidden="true">→</span></a>
   <div class="cta-hint" id="ctaHint">一家一张专属入口，只看得到自己孩子 · Ein Zugang pro Familie
     <div class="de">Nur die eigenen Daten sind sichtbar.</div>
@@ -217,6 +231,8 @@ details .body p+p{margin-top:8px}
       <p><b>链接会变吗？</b>不会。固定网址 + 您自家的专属码长期有效，收藏或加到桌面后就一直能用。</p>
       <p><b>小程序什么时候能用？</b>正在微信审核，通过前请先用网页版；通过后老师会通知，网页版依然照常用。</p>
       <p><b>看到别人的孩子怎么办？</b>不会出现。一家一张码，课表、通知、资料只显示自家孩子的，看不到其他学生；请把专属链接当作自家的钥匙，不要转发。万一不对，请联系老师重发您的专属码。</p>
+      <p><b>家里有两个、三个孩子怎么办？</b>不需要多张码。老师把兄弟姐妹合在同一张家庭码里，打开后页面顶部（小程序在首页上方）点孩子名字就能切换，课表、作业、通知各自独立、互不串。小程序和网页版用同一个码。</p>
+      <p><b>小程序和网页版要分别绑定吗？</b>不用。同一个家庭码，在小程序「去绑定」里粘贴一次；网页版点专属链接直接看。两端读同一份云端数据，老师一更新，两边刷新都是最新。</p>
       <p><b>切换中文 / Deutsch？</b>用最上面的「中文 / Deutsch」按钮，或在页面顶部孩子名字上方切换，选择会被记住。</p>
       <div class="de">Fragen? Bitte direkt an Frau Mu wenden.</div>
     </div>
@@ -258,6 +274,25 @@ details .body p+p{margin-top:8px}
   }
   document.getElementById('mainCta').href = entry;
   document.getElementById('footLink').href = entry;
+
+  /* 没有专属码时，显示「输入邀请码」面板；粘贴整条链接或多个码都能识别 */
+  if (!p) {
+    document.getElementById('codeCard').style.display = 'block';
+  }
+  document.getElementById('codeGo').onclick = function () {
+    var raw = String(document.getElementById('codeInput').value || '').trim();
+    if (!raw) return;
+    var m = raw.match(/[?&#/]p=([^&#\s]+)/);
+    var list = m ? decodeURIComponent(m[1]) : raw;
+    var toks = list.split(/[,|\s]+/).map(function (t) { return t.trim(); })
+      .filter(function (t) { return /^[a-zA-Z0-9_-]{8,64}$/.test(t); });
+    if (!toks.length) {
+      document.getElementById('codeInput').value = '';
+      document.getElementById('codeInput').placeholder = '没认出来，请粘贴老师发的整条链接';
+      return;
+    }
+    location.href = BASE + '?p=' + encodeURIComponent(toks.join(',')) + '#/p/' + toks.join(',');
+  };
 
   /* 二维码：同目录放 qr-family.png 即自动显示，否则显示占位说明 */
   var img = document.getElementById('qrImg');
