@@ -800,6 +800,8 @@ body.ovl-badge.parent-mode .view{padding-bottom:180px}
 .pgrid .pf.wide{grid-column:1 / -1}
 .pgrid .pf input{border:1px solid var(--line);border-radius:9px;background:#F8FAFC;padding:7px 9px;font-size:13.5px;color:var(--ink);font-family:inherit;outline:0;width:100%}
 .pgrid .pf input:focus{border-color:#A6C2D9;background:#FFF}
+.pgrid .pf textarea{border:1px solid var(--line);border-radius:9px;background:#F8FAFC;padding:8px 9px;font-size:13.5px;color:var(--ink);font-family:inherit;outline:0;width:100%;min-height:74px;resize:vertical;line-height:1.6}
+.pgrid .pf textarea:focus{border-color:#A6C2D9;background:#FFF}
 .pav-wrap{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pav{width:64px;height:64px;border-radius:50%;overflow:hidden;background:#DAE6F0;display:grid;place-items:center;font-size:22px;font-weight:600;color:#456B8A;flex:none}
 .pav img{width:100%;height:100%;object-fit:cover}
@@ -3765,6 +3767,7 @@ function viewStudentDetail(id) {
         <div><div class="lab" style="font-size:12px;color:var(--muted)">联系电话</div><div>${esc(s.phone || '—')}</div></div>
       </div>
       ${s.note ? `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><div style="font-size:12px;color:var(--muted);margin-bottom:4px">备注</div><div style="white-space:pre-wrap">${esc(s.note)}</div></div>` : ''}
+      ${s.parentNote ? `<div style="margin-top:12px;padding:11px 13px;border-radius:10px;background:#EAF5FD;border:1px solid #D6E9F6"><div style="font-size:12px;color:#1B6EA8;margin-bottom:4px;font-weight:600">家长备注 · Notiz der Eltern</div><div style="white-space:pre-wrap;font-size:13px;line-height:1.7;color:#2F3B45">${esc(s.parentNote)}</div></div>` : ''}
     </div>`;
   }
 
@@ -4584,7 +4587,7 @@ const SYNC_SQL = [
   'returns jsonb language sql security definer set search_path = public as $fn$',
   '  select jsonb_build_object(',
   "    'studio', coalesce(d.doc->'settings'->>'studioName', '钢琴教室'),",
-  "    'student', (select (st - 'note' - 'phone') from jsonb_array_elements(d.doc->'students') st where st->>'id' = ps.student_id limit 1),",
+  "    'student', (select (st - 'note') from jsonb_array_elements(d.doc->'students') st where st->>'id' = ps.student_id limit 1),",
   "    'lessons', coalesce((select jsonb_agg(x order by x->>'date') from jsonb_array_elements(d.doc->'lessons') x where x->>'studentId' = ps.student_id), '[]'::jsonb),",
   "    'holidays', coalesce(d.doc->'holidays', '[]'::jsonb),",
   "    'notices', coalesce((select jsonb_agg(x order by x->>'date') from jsonb_array_elements(d.doc->'notices') x",
@@ -4630,7 +4633,7 @@ const SYNC_SQL = [
   '  select user_id, student_id into v_uid, v_sid from public.parent_shares where token = p_token and active;',
   "  if v_uid is null then return jsonb_build_object('ok', false, 'error', 'token'); end if;",
   "  select jsonb_object_agg(key, value) into v_patch from jsonb_each(coalesce(p_patch, '{}'::jsonb))",
-  "    where key in ('phone','wa','email','guardian','guardianAddr','nameDe','birthday','photo');",
+  "    where key in ('name','phone','wa','email','guardian','guardianAddr','nameDe','birthday','photo','parentNote');",
   "  if v_patch is null then return jsonb_build_object('ok', false, 'error', 'empty'); end if;",
   '  update public.ledger_docs d set doc = jsonb_set(jsonb_set(d.doc, ' + "'{students}'" + ',',
   "      (select jsonb_agg(case when e->>'id' = v_sid then e || v_patch else e end)",
@@ -4705,6 +4708,17 @@ const CHECKIN_SQL = [
   'grant execute on function public.parent_checkin(text, text, int, text) to anon, authenticated;'
 ].join('\n');
 const PARENT_WRITE_SQL2 = PARENT_WRITE_SQL + '\n\n' + CHECKIN_SQL;
+/* 家长端新增字段（中文姓名 / 备注给老师 / 回显电话）只需重跑这两个函数，从 SYNC_SQL 自动切片，永远与建表语句同步 */
+const PARENT_FIELDS_SQL = (() => {
+  const lines = SYNC_SQL.split('\n');
+  const a = lines.findIndex(l => l.indexOf('-- 3)') === 0);
+  const b = lines.findIndex(l => l.indexOf('-- 4) 家长已读回执') === 0);
+  const c = lines.findIndex(l => l.indexOf('-- 5)') === 0);
+  const d = lines.findIndex(l => l.indexOf('-- 6)') === 0);
+  return ['-- 已有账本升级：家长可改中文姓名、写「备注给老师」，并能看到自己填过的电话',
+    '-- 只重定义两个函数，不动任何已有数据，可重复执行', '']
+    .concat(lines.slice(a, b), [''], lines.slice(c, d)).join('\n');
+})();
 const CLOUD_DEFAULT = { url: 'https://pinnbbtkbleutzanjwru.supabase.co', key: 'sb_publishable_3RiDPvN0bpC_E7OrdEw3VA_XWH9zEfA' };
 let cloud = loadCloud();
 function loadCloud() {
@@ -5422,6 +5436,13 @@ function viewSync() {
     </div>
 
     <div class="card card-pad mt">
+      <div class="sec"><h2>家长改姓名 / 写「备注给老师」</h2><span class="hint">升级一次就开通</span></div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">开通家长自己改孩子中文姓名、写备注给老师，并让家长看到自己填过的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
+      <pre style="background:#F2F9FE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.7;overflow:auto;max-height:220px;white-space:pre">${esc(PARENT_FIELDS_SQL)}</pre>
+      <button class="btn" data-act="copy-sql3" style="margin-top:10px">复制升级 SQL</button>
+    </div>
+
+    <div class="card card-pad mt">
       <div class="sec"><h2>体检：家长那边能不能写进来</h2><span class="hint">点一下就知道缺哪一段</span></div>
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">检查云端五个家长端函数装没装。有「没装」的，把上面那段 SQL 跑一次，再点一次体检。</p>
       <div id="pApiChk" style="font-size:12.5px;color:var(--muted)">还没检查。</div>
@@ -5487,6 +5508,13 @@ function viewSync() {
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">只创建/更新一个云端函数，不动任何已有数据，重复跑也没事。粘到 Supabase 的 SQL Editor → Run。</p>
     <pre style="background:#F2F9FE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.7;overflow:auto;max-height:220px;white-space:pre">${esc(PARENT_WRITE_SQL2)}</pre>
     <button class="btn" data-act="copy-sql2" style="margin-top:10px">复制这一段</button>
+  </div>
+
+  <div class="card card-pad mt">
+    <div class="sec"><h2>家长改姓名 / 写「备注给老师」</h2><span class="hint">升级一次就开通</span></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">开通家长自己改孩子中文姓名、写备注给老师，并让家长看到自己填过的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
+    <pre style="background:#F2F9FE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.7;overflow:auto;max-height:220px;white-space:pre">${esc(PARENT_FIELDS_SQL)}</pre>
+    <button class="btn" data-act="copy-sql3" style="margin-top:10px">复制升级 SQL</button>
   </div>
 
   <div class="card card-pad mt">
@@ -6199,13 +6227,15 @@ function parentViewHTML(data) {
 
     <div class="psec psec-me">
     <div class="p-h2">${tx('孩子的资料', 'Angaben zum Kind')}</div>
-    <div class="pnote" style="margin-bottom:10px">${tx('电话、WhatsApp、邮箱、生日、地址、外文名、家长姓名和照片可以自己改，改完老师那边同步更新。孩子姓名、科目、固定上课时间与课时记录由老师维护。', 'Telefon, WhatsApp, E-Mail, Geburtstag, Adresse, deutscher Name, Name der Eltern und Foto können Sie selbst ändern – die Lehrkraft sieht es sofort. Name des Kindes, Fach, fester Termin und Stunden führt die Lehrkraft.')}</div>
+    <div class="pnote" style="margin-bottom:10px">${tx('孩子姓名、外文名、家长姓名、电话、WhatsApp、邮箱、生日、地址、照片和「备注给老师」都可以自己改，改完老师那边同步更新。科目、固定上课时间与课时记录由老师维护。', 'Name des Kindes, deutscher Name, Name der Eltern, Telefon, WhatsApp, E-Mail, Geburtstag, Adresse, Foto und „Notiz an die Lehrkraft“ können Sie selbst ändern – die Lehrkraft sieht es sofort. Fach, fester Termin und Stunden führt die Lehrkraft.')}</div>
     <div class="pgrid">
       <div class="pav-wrap">
         <div class="pav" id="pPhotoPrev">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : esc(String(s.name || '?').slice(0, 1))}</div>
         <label class="btn sm" for="pPhotoFile">${tx('选照片', 'Foto wählen')}</label>
         ${s.photo ? `<button class="btn sm ghost" data-pphoto-clear="1">${tx('删掉', 'Entfernen')}</button>` : ''}
+        <button class="btn sm" data-pexport="1">${tx('一键导出照片', 'Foto speichern')}</button>
       </div>
+      <label class="pf"><span>${tx('孩子姓名', 'Name des Kindes')}</span><input class="in" data-pf="name" value="${esc(s.name || '')}" placeholder="${tx('孩子中文姓名', 'Name in Chinesisch')}"></label>
       <label class="pf"><span>${tx('孩子外文名', 'Name (deutsch)')}</span><input class="in" data-pf="nameDe" value="${esc(s.nameDe || '')}" placeholder="${tx('例：Mibao Zhang', 'z. B. Mibao Zhang')}"></label>
       <label class="pf"><span>${tx('家长姓名', 'Name der Eltern')}</span><input class="in" data-pf="guardian" value="${esc(s.guardian || '')}"></label>
       <label class="pf"><span>${tx('电话', 'Telefon')}</span><input class="in" data-pf="phone" value="${esc(s.phone || '')}" placeholder="${tx('例：0176 1234567', 'z. B. 0176 1234567')}"></label>
@@ -6213,6 +6243,7 @@ function parentViewHTML(data) {
       <label class="pf"><span>${tx('邮箱', 'E-Mail')}</span><input class="in" data-pf="email" value="${esc(s.email || '')}" placeholder="name@example.com" inputmode="email"></label>
       <label class="pf"><span>${tx('生日', 'Geburtstag')}</span><input class="in" type="date" data-pf="birthday" value="${esc(s.birthday || '')}"></label>
       <label class="pf wide"><span>${tx('家庭住址（寄材料用）', 'Adresse (für Material)')}</span><input class="in" data-pf="guardianAddr" value="${esc(s.guardianAddr || '')}" placeholder="${tx('街道 门牌, 邮编 城市', 'Straße Nr., PLZ Ort')}"></label>
+      <label class="pf wide"><span>${tx('备注给老师', 'Notiz an die Lehrkraft')}</span><textarea class="in" data-pf="parentNote" rows="3" placeholder="${tx('想让老师知道的事：过敏、接送安排、考级计划、练琴习惯…', 'Was die Lehrkraft wissen sollte: Allergien, Abholung, Prüfungen, Übungsgewohnheiten …')}">${esc(s.parentNote || '')}</textarea></label>
     </div>
     <input type="file" id="pPhotoFile" accept="image/*" style="display:none">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
@@ -6378,6 +6409,8 @@ document.addEventListener('click', e => {
     if (m) { m.textContent = '照片将删除，点「保存」生效。'; m.style.color = 'var(--accent)'; }
     return;
   }
+  const pex = e.target.closest('[data-pexport]');
+  if (pex) { exportParentPhoto(); return; }
   const save = e.target.closest('[data-psave]');
   if (save) saveParentProfile(save);
   const gsave = e.target.closest('[data-pgoal]');
@@ -6599,6 +6632,9 @@ function saveParentProfile(btn) {
   if (patch.phone && patch.phone.replace(/\D/g, '').length < 6) {
     setMsg('电话位数不太对，再检查一下 · Telefonnummer prüfen', '#D9534F'); return;
   }
+  if (patch.name !== undefined && !patch.name) {
+    setMsg('孩子姓名不能留空 · Name darf nicht leer sein', '#D9534F'); return;
+  }
   if (pPendingPhoto !== null) patch.photo = pPendingPhoto;
   if (!Object.keys(patch).length) { setMsg('没有改动，改完再点保存 · Keine Änderung'); return; }
   btn.disabled = true;
@@ -6616,6 +6652,11 @@ function saveParentProfile(btn) {
     if (parentList[parentIdx]) parentList[parentIdx] = parentData;
     pPendingPhoto = null;
     btn.disabled = false;
+    /* 改了中文姓名：就地更新头部与多孩切换按钮，不整体重绘，保住「已保存」提示 */
+    if (patch.name) {
+      const pn = document.querySelector('.ph-name'); if (pn) pn.textContent = patch.name;
+      const cb = document.querySelectorAll('[data-pchild]'); if (cb[parentIdx]) cb[parentIdx].textContent = patch.name;
+    }
     setMsg('已保存，老师那边刷新就能看到 ✓ · Gespeichert', 'var(--green)');
   }).catch(err => {
     btn.disabled = false;
@@ -6623,6 +6664,28 @@ function saveParentProfile(btn) {
     setMsg(missing
       ? '老师还没开通这个功能，先直接把资料告诉老师吧 · Noch nicht freigeschaltet'
       : '保存失败，检查网络后再试一次 · Speichern fehlgeschlagen', '#D9534F');
+  });
+}
+/* 家长一键导出照片：微信里最稳的是长按大图「保存图片」，同时尝试直接下载 */
+function exportParentPhoto() {
+  const s = (parentData && parentData.student) || {};
+  const src = String(s.photo || '');
+  if (!src) { toast(LANG === 'de' ? 'Noch kein Foto – erst „Foto wählen" und speichern' : '还没有照片，先点「选照片」并保存'); return; }
+  const nm = String(s.name || 'Kind').replace(/[\\/:*?"<>|]/g, '');
+  const old = document.getElementById('pExportMask');
+  if (old) old.remove();
+  const mask = document.createElement('div');
+  mask.id = 'pExportMask';
+  mask.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(10,25,38,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px';
+  mask.innerHTML = `<div style="color:#FFFFFF;font-size:14px;text-align:center;line-height:1.7;max-width:420px">${esc(LANG === 'de' ? 'Foto lange drücken → „Bild speichern“' : '长按下方照片 → 选「保存图片」存到手机相册')}</div>
+    <img src="${esc(src)}" alt="" style="max-width:86vw;max-height:58vh;border-radius:14px;background:#FFFFFF;box-shadow:0 8px 30px rgba(0,0,0,.35)">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <a class="btn primary" style="text-decoration:none" download="${esc(nm)}-照片.jpg" href="${esc(src)}">${esc(LANG === 'de' ? 'Herunterladen' : '下载到手机')}</a>
+      <button class="btn" id="pExportClose">${esc(LANG === 'de' ? 'Schließen' : '关闭')}</button>
+    </div>`;
+  document.body.appendChild(mask);
+  mask.addEventListener('click', e => {
+    if (e.target === mask || (e.target.id === 'pExportClose')) mask.remove();
   });
 }
 /* ================= 导出到手机日历（.ics） ================= */
@@ -8256,6 +8319,9 @@ document.addEventListener('click', e => {
       break;
     case 'copy-sql2':
       navigator.clipboard.writeText(PARENT_WRITE_SQL2).then(() => toast('已复制，去 Supabase 粘贴运行'), () => toast('复制失败，请手动选中复制'));
+      break;
+    case 'copy-sql3':
+      navigator.clipboard.writeText(PARENT_FIELDS_SQL).then(() => toast('已复制升级 SQL，去 Supabase 粘贴运行'), () => toast('复制失败，请手动选中复制'));
       break;
     case 'cloud-login': cloudDoLogin(false); break;
     case 'cloud-signup': cloudDoLogin(true); break;
