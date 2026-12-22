@@ -4582,7 +4582,7 @@ const SYNC_SQL = [
   'create policy "own shares" on public.parent_shares for all to authenticated',
   '  using (auth.uid() = user_id) with check (auth.uid() = user_id);',
   '',
-  '-- 3) 家长只读视图：只返回这一个孩子的数据',
+  '-- 3) 家长只读视图：只返回这一个孩子的数据（隐私加固：事件也按孩子过滤并去掉其他学生 id）',
   'create or replace function public.parent_snapshot(p_token text)',
   'returns jsonb language sql security definer set search_path = public as $fn$',
   '  select jsonb_build_object(',
@@ -4592,7 +4592,11 @@ const SYNC_SQL = [
   "    'holidays', coalesce(d.doc->'holidays', '[]'::jsonb),",
   "    'notices', coalesce((select jsonb_agg(x order by x->>'date') from jsonb_array_elements(d.doc->'notices') x",
   "        where coalesce(x->>'to','') = '' or x->>'to' = ps.student_id), '[]'::jsonb),",
-  "    'events', coalesce(d.doc->'events', '[]'::jsonb),",
+  "    'events', coalesce((select jsonb_agg(x - 'studentIds' - 'studentId' order by x->>'date')",
+  "      from jsonb_array_elements(d.doc->'events') x",
+  "      where (jsonb_typeof(x->'studentIds') = 'array' and (x->'studentIds' ? ps.student_id))",
+  "        or (x->>'studentId' = ps.student_id)",
+  "        or (coalesce(jsonb_typeof(x->'studentIds'), 'null') <> 'array' and coalesce(x->>'studentId','') = '')), '[]'::jsonb),",
   "    'readMsg', ps.last_read_msg,",
   "    'readAt', ps.last_read_at,",
   "    'noticesRead', coalesce(ps.notices_read, '{}'::jsonb)",
@@ -4715,8 +4719,8 @@ const PARENT_FIELDS_SQL = (() => {
   const b = lines.findIndex(l => l.indexOf('-- 4) 家长已读回执') === 0);
   const c = lines.findIndex(l => l.indexOf('-- 5)') === 0);
   const d = lines.findIndex(l => l.indexOf('-- 6)') === 0);
-  return ['-- 已有账本升级：家长可改中文姓名、写「备注给老师」，并能看到自己填过的电话',
-    '-- 只重定义两个函数，不动任何已有数据，可重复执行', '']
+  return ['-- 已有账本升级：隐私加固（事件按孩子过滤）+ 家长可改中文姓名、写「备注给老师」、回显电话',
+    '-- 只重定义两个函数，不动表结构、不动任何已有数据，可重复执行', '']
     .concat(lines.slice(a, b), [''], lines.slice(c, d)).join('\n');
 })();
 const CLOUD_DEFAULT = { url: 'https://pinnbbtkbleutzanjwru.supabase.co', key: 'sb_publishable_3RiDPvN0bpC_E7OrdEw3VA_XWH9zEfA' };
@@ -5436,8 +5440,8 @@ function viewSync() {
     </div>
 
     <div class="card card-pad mt">
-      <div class="sec"><h2>家长改姓名 / 写「备注给老师」</h2><span class="hint">升级一次就开通</span></div>
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">开通家长自己改孩子中文姓名、写备注给老师，并让家长看到自己填过的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
+      <div class="sec"><h2>隐私加固 + 家长改姓名 / 备注</h2><span class="hint">升级一次就开通</span></div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">先把比赛 / 考试安排按孩子过滤、去掉其他学生 id（隐私加固），再开通家长改孩子中文姓名、写备注给老师、回显自己填的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
       <pre style="background:#F2F9FE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.7;overflow:auto;max-height:220px;white-space:pre">${esc(PARENT_FIELDS_SQL)}</pre>
       <button class="btn" data-act="copy-sql3" style="margin-top:10px">复制升级 SQL</button>
     </div>
@@ -5511,8 +5515,8 @@ function viewSync() {
   </div>
 
   <div class="card card-pad mt">
-    <div class="sec"><h2>家长改姓名 / 写「备注给老师」</h2><span class="hint">升级一次就开通</span></div>
-    <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">开通家长自己改孩子中文姓名、写备注给老师，并让家长看到自己填过的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
+    <div class="sec"><h2>隐私加固 + 家长改姓名 / 备注</h2><span class="hint">升级一次就开通</span></div>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">先把比赛 / 考试安排按孩子过滤、去掉其他学生 id（隐私加固），再开通家长改孩子中文姓名、写备注给老师、回显自己填的电话。复制这段到 Supabase 的 SQL Editor → Run 即可，只重定义两个函数，不动已有数据。</p>
     <pre style="background:#F2F9FE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;line-height:1.7;overflow:auto;max-height:220px;white-space:pre">${esc(PARENT_FIELDS_SQL)}</pre>
     <button class="btn" data-act="copy-sql3" style="margin-top:10px">复制升级 SQL</button>
   </div>
