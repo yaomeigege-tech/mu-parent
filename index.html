@@ -6199,7 +6199,7 @@ function parentViewHTML(data) {
 
     <div class="psec psec-me">
     <div class="p-h2">${tx('孩子的资料', 'Angaben zum Kind')}</div>
-    <div class="pnote" style="margin-bottom:10px">${tx('电话、邮箱、地址、照片可以自己改，改完老师那边同步更新。姓名、科目、固定上课时间、固定上课时间与课时记录由老师维护。', 'Telefon, E-Mail, Adresse und Foto können Sie selbst ändern – die Lehrkraft sieht es sofort. Name, Fach, fester Termin, Fester Termin und Stunden führt die Lehrkraft.')}</div>
+    <div class="pnote" style="margin-bottom:10px">${tx('电话、WhatsApp、邮箱、生日、地址、外文名、家长姓名和照片可以自己改，改完老师那边同步更新。孩子姓名、科目、固定上课时间与课时记录由老师维护。', 'Telefon, WhatsApp, E-Mail, Geburtstag, Adresse, deutscher Name, Name der Eltern und Foto können Sie selbst ändern – die Lehrkraft sieht es sofort. Name des Kindes, Fach, fester Termin und Stunden führt die Lehrkraft.')}</div>
     <div class="pgrid">
       <div class="pav-wrap">
         <div class="pav" id="pPhotoPrev">${s.photo ? `<img src="${esc(s.photo)}" alt="">` : esc(String(s.name || '?').slice(0, 1))}</div>
@@ -6209,6 +6209,7 @@ function parentViewHTML(data) {
       <label class="pf"><span>${tx('孩子外文名', 'Name (deutsch)')}</span><input class="in" data-pf="nameDe" value="${esc(s.nameDe || '')}" placeholder="${tx('例：Mibao Zhang', 'z. B. Mibao Zhang')}"></label>
       <label class="pf"><span>${tx('家长姓名', 'Name der Eltern')}</span><input class="in" data-pf="guardian" value="${esc(s.guardian || '')}"></label>
       <label class="pf"><span>${tx('电话', 'Telefon')}</span><input class="in" data-pf="phone" value="${esc(s.phone || '')}" placeholder="${tx('例：0176 1234567', 'z. B. 0176 1234567')}"></label>
+      <label class="pf"><span>WhatsApp</span><input class="in" data-pf="wa" value="${esc(s.wa || '')}" placeholder="${tx('例：+49 176 1234567', 'z. B. +49 176 1234567')}"></label>
       <label class="pf"><span>${tx('邮箱', 'E-Mail')}</span><input class="in" data-pf="email" value="${esc(s.email || '')}" placeholder="name@example.com" inputmode="email"></label>
       <label class="pf"><span>${tx('生日', 'Geburtstag')}</span><input class="in" type="date" data-pf="birthday" value="${esc(s.birthday || '')}"></label>
       <label class="pf wide"><span>${tx('家庭住址（寄材料用）', 'Adresse (für Material)')}</span><input class="in" data-pf="guardianAddr" value="${esc(s.guardianAddr || '')}" placeholder="${tx('街道 门牌, 邮编 城市', 'Straße Nr., PLZ Ort')}"></label>
